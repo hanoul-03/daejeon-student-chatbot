@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대전 유학생 AI 안내 챗봇</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: #f3f5f9;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 780px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 48px);
+      min-height: 540px;
+      overflow: hidden;
+    }
+    header {
+      padding: 18px 22px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+    }
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .reset-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .reset-btn:hover { background: #f8fafc; }
+    #chat {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f8fafc;
+    }
+    .msg {
+      padding: 12px 16px;
+      border-radius: 14px;
+      max-width: 82%;
+      line-height: 1.55;
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .user {
+      background: #2563eb;
+      color: #ffffff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .bot {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .err {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      align-self: flex-start;
+    }
+    .quick-wrap {
+      padding: 10px 20px 0;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      border: 1px solid #dbeafe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .chip:hover { background: #dbeafe; }
+    form {
+      display: flex;
+      gap: 10px;
+      padding: 12px 20px 18px;
+      background: #ffffff;
+    }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14.5px;
+      outline: none;
+    }
+    input:focus { border-color: #2563eb; }
+    button[type="submit"] {
+      padding: 0 20px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 14.5px;
+      cursor: pointer;
+    }
+    button[type="submit"]:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <div class="badge">AI</div>
+        <div>
+          <h1>대전 지역문화·도서관·생활정보 안내 챗봇</h1>
+          <p class="sub">외국인 유학생을 위한 다국어 맞춤 안내 도우미</p>
+        </div>
+      </div>
+      <button type="button" class="reset-btn" id="resetBtn">새 대화</button>
+    </header>
+
+    <div id="chat"></div>
+
+    <div class="quick-wrap">
+      <button type="button" class="chip" data-q="대전의 유명 관광지를 알려줘">대전의 유명 관광지</button>
+      <button type="button" class="chip" data-q="도서관에서 상호대차를 이용하고 싶어">도서관 상호대차 안내</button>
+      <button type="button" class="chip" data-q="외국인 유학생 도서관 회원가입 방법 알려줘">유학생 도서관 회원가입</button>
+    </div>
+
+    <form id="form">
+      <input id="input" type="text" placeholder="궁금한 내용을 입력해 주세요..." autocomplete="off" />
+      <button id="sendBtn" type="submit">전송</button>
+    </form>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("form");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    let history = [];
+
+    function addBubble(text, cls) {
+      const div = document.createElement("div");
+      div.className = `msg ${cls}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage(text) {
+      if (!text.trim()) return;
+      addBubble(text, "user");
+      inputEl.value = "";
+      sendBtn.disabled = true;
+
+      const loadingEl = addBubble("답변을 준비하고 있습니다...", "bot");
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, history })
+        });
+        const data = await res.json();
+        loadingEl.remove();
+
+        if (!res.ok) {
+          addBubble(data.error || "오류가 발생했습니다.", "err");
+          return;
+        }
+
+        addBubble(data.answer, "bot");
+        history.push({ role: "user", text }, { role: "model", text: data.answer });
+      } catch {
+        loadingEl.remove();
+        addBubble("서버와 연결할 수 없습니다. 터미널에서 서버가 실행 중인지 확인해 주세요.", "err");
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(inputEl.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sendMessage(btn.dataset.q);
+      });
+    });
+
+    resetBtn.addEventListener("click", () => {
+      history = [];
+      chatEl.innerHTML = "";
+    });
+  </script>
+</body>
+</html>
